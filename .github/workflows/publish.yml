@@ -1,6 +1,6 @@
 name: publish
 
-# A tag <recipe>-<vendor>-v<N> publishes that recipe on that vendor's base. Recipe names carry no hyphen.
+# A tag <recipe>-<vendor>-<base version>-v<N> publishes that recipe on that vendor's base. Recipe names carry no hyphen.
 on:
   push:
     tags: ['*-*-v*']
@@ -14,17 +14,34 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # earlier release tags, to number this one
       - name: Resolve the tag
         id: tag
         run: |
-          name="${GITHUB_REF_NAME%-v*}"
-          recipe="${name%%-*}"
-          vendor="${name#*-}"
+          tag="${GITHUB_REF_NAME}"
+          [[ "${tag}" =~ ^([^-]+)-(.+)-([0-9]+\.[0-9]+\.[0-9]+)-v([0-9]+)$ ]] \
+            || { echo "tag must be <recipe>-<vendor>-<base version>-v<N>"; exit 1; }
+          recipe="${BASH_REMATCH[1]}"
+          vendor="${BASH_REMATCH[2]}"
+          version="${BASH_REMATCH[3]}"
+          n="${BASH_REMATCH[4]}"
+          name="${recipe}-${vendor}"
           base="$(sed -n "s|^${vendor}=||p" vendors)"
           [[ -f "${recipe}/Dockerfile" ]] || { echo "no recipe '${recipe}'"; exit 1; }
           [[ -n "${base}" ]] || { echo "no vendor '${vendor}' in vendors"; exit 1; }
+
+          # The base version is the vendor's own image tag that vendors pins, e.g. claude-code-0.10.0.
+          [[ "${base}" == *":${vendor}-${version}@sha256:"* ]] \
+            || { echo "vendors pins ${base}, not ${vendor}-${version}"; exit 1; }
+          # N counts every release of the recipe on this vendor, across base versions, and only goes up.
+          last="$(git tag -l "${name}-*" | grep -vxF "${tag}" \
+            | sed -nE "s/^${name}-([0-9]+\.[0-9]+\.[0-9]+-)?v([0-9]+)$/\2/p" | sort -n | tail -1)"
+          (( n > ${last:-0} )) || { echo "v${n} must be above the last release, v${last}"; exit 1; }
+
           {
             echo "name=${name}"
+            echo "line=${name}-${version}"
             echo "recipe=${recipe}"
             echo "args<<EOF"
             echo "BASE=${base}"
@@ -47,4 +64,5 @@ jobs:
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           tags: |
             ghcr.io/${{ github.repository_owner }}/sbx:${{ github.ref_name }}
+            ghcr.io/${{ github.repository_owner }}/sbx:${{ steps.tag.outputs.line }}
             ghcr.io/${{ github.repository_owner }}/sbx:${{ steps.tag.outputs.name }}

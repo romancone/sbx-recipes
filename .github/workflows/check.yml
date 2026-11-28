@@ -25,6 +25,8 @@ jobs:
         run: |
           base="$(sed -n "s|^${VENDOR}=||p" vendors)"
           [[ -n "${base}" ]] || { echo "no vendor '${VENDOR}' in vendors"; exit 1; }
+          [[ "${base}" =~ :${VENDOR}-[0-9]+\.[0-9]+\.[0-9]+@sha256: ]] \
+            || { echo "vendors must pin ${VENDOR} as <image>:${VENDOR}-<version>@sha256:<digest>"; exit 1; }
           {
             echo "args<<EOF"
             echo "BASE=${base}"

@@ -6,7 +6,14 @@ Docker Sandbox (`sbx`) template recipes: an agent's base image plus language too
 |---|---|
 | `go` | `gopls`, `staticcheck`, `govulncheck`, `dlv`, `golangci-lint`, `GOTOOLCHAIN=local`, on the base's Go |
 
-Images are tagged `<recipe>-<vendor>-v<N>`, with a moving `<recipe>-<vendor>` tag. `vendors` pins each base by digest; `<recipe>/versions` pins the tools.
+`vendors` pins each base by its versioned tag and digest (`sandbox-templates:claude-code-0.10.0@sha256:…`); `<recipe>/versions` pins the tools.
+
+## Releases
+
+Push a git tag `<recipe>-<vendor>-<base version>-v<N>`, such as `go-claude-code-0.10.0-v3`. The image gets that tag plus moving `<recipe>-<vendor>-<base version>` and `<recipe>-<vendor>` tags.
+
+- The base version is the vendor's own release that `vendors` pins; publish refuses a tag that names another.
+- `N` counts every release of the recipe on that vendor, across base versions, and only goes up. `go-claude-code-v1` and `-v2` predate the base version in the tag; both are on `claude-code-0.10.0`.
 
 ## Host setup — Ubuntu 24.04 or later, x86_64 or aarch64
 
