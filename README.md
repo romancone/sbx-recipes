@@ -66,7 +66,7 @@ sbx policy allow network "proxy.golang.org:443,sum.golang.org:443,storage.google
 Pin a release by digest. `sbx` needs the registry in the reference.
 
 ```bash
-mkdir -p ~/sbx-verify && sbx create --name go-verify -t ghcr.io/romancone/sbx:go-claude-code-v2@sha256:64c60e029c2b9d690cf49cfa5b4c684952fa4f5aa41cd9c13d7a8ad1526b8d2c claude ~/sbx-verify
+mkdir -p ~/sbx-verify && sbx create --name go-verify -t ghcr.io/romancone/sbx:go-claude-code-0.10.0-v3@sha256:dcab7fd78569a024eecbea0d1faa8200a786ca3c8cfe73c0eabfb0c8bf7ec78e claude ~/sbx-verify
 ```
 
 ## Verify
